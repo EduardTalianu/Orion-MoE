@@ -2578,8 +2578,10 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
 
     // select experts
     ggml_tensor * selected_experts = selected_experts_in;
+    ggml_tensor * full_argsort = nullptr;
     if (selected_experts == nullptr) {
         selected_experts = ggml_argsort_top_k(ctx0, selection_probs, n_expert_used); // [n_expert_used, n_tokens]
+        full_argsort = selected_experts->src[0];
         cb(selected_experts->src[0], "ffn_moe_argsort", il);
     }
     cb(selected_experts, "ffn_moe_topk", il);
@@ -2685,7 +2687,28 @@ ggml_tensor * llm_graph_context::build_moe_ffn(
     if (!weights_in && norm_w) {
         weights = ggml_reshape_2d(ctx0, weights, n_expert_used, n_tokens);
 
-        ggml_tensor * weights_sum = ggml_sum_rows(ctx0, weights); // [1, n_tokens]
+        static const int moe_norm_k = []() {
+            const char * e = getenv("BEL_MOE_NORM_K");
+            return (e && e[0]) ? atoi(e) : 0;
+        }();
+        ggml_tensor * weights_for_sum = weights;
+        if (moe_norm_k > 0 && moe_norm_k != n_expert_used && moe_norm_k <= n_expert) {
+            static bool logged = false;
+            if (!logged) {
+                logged = true;
+                LLAMA_LOG_INFO("build_moe_ffn: BEL_MOE_NORM_K=%d active (n_expert_used=%d, token_alpha Eq.4)\n", moe_norm_k, (int) n_expert_used);
+            }
+            if (moe_norm_k < n_expert_used) {
+                weights_for_sum = ggml_cont(ctx0, ggml_view_2d(ctx0, weights, moe_norm_k, n_tokens, weights->nb[1], 0));
+            } else if (full_argsort != nullptr) {
+                ggml_tensor * sel_norm = ggml_view_4d(ctx0, full_argsort,
+                    moe_norm_k, full_argsort->ne[1], full_argsort->ne[2], full_argsort->ne[3],
+                    full_argsort->nb[1], full_argsort->nb[2], full_argsort->nb[3], 0);
+                weights_for_sum = ggml_get_rows(ctx0, probs, sel_norm);
+                weights_for_sum = ggml_reshape_2d(ctx0, weights_for_sum, moe_norm_k, n_tokens);
+            }
+        }
+        ggml_tensor * weights_sum = ggml_sum_rows(ctx0, weights_for_sum); // [1, n_tokens]
         cb(weights_sum, "ffn_moe_weights_sum", il);
 
         if (arch == LLM_ARCH_DEEPSEEK41) {

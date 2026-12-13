@@ -1907,7 +1907,28 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_ffn(ggml_tensor * cur, co
         router_weights = ggml_get_rows(ctx0, ggml_reshape_3d(ctx0, probs, 1, n_expert, 1), selected);
         cb(router_weights, "ffn_moe_weights", il);
         router_weights = ggml_reshape_2d(ctx0, router_weights, n_expert_used, 1);
-        ggml_tensor * weights_sum = ggml_sum_rows(ctx0, router_weights);
+        static const int moe_norm_k = []() {
+            const char * e = getenv("BEL_MOE_NORM_K");
+            return (e && e[0]) ? atoi(e) : 0;
+        }();
+        ggml_tensor * weights_for_sum = router_weights;
+        if (moe_norm_k > 0 && moe_norm_k != n_expert_used && moe_norm_k <= n_expert) {
+            static bool logged = false;
+            if (!logged) {
+                logged = true;
+                LLAMA_LOG_INFO("qwen4exp: BEL_MOE_NORM_K=%d active (n_expert_used=%d, token_alpha Eq.4)\n", moe_norm_k, (int) n_expert_used);
+            }
+            if (moe_norm_k < n_expert_used) {
+                weights_for_sum = ggml_cont(ctx0, ggml_view_2d(ctx0, router_weights, moe_norm_k, 1, router_weights->nb[1], 0));
+            } else {
+                ggml_tensor * sel_norm = ggml_view_4d(ctx0, selected->src[0],
+                    moe_norm_k, selected->ne[1], selected->ne[2], selected->ne[3],
+                    selected->nb[1], selected->nb[2], selected->nb[3], 0);
+                weights_for_sum = ggml_get_rows(ctx0, ggml_reshape_3d(ctx0, probs, 1, n_expert, 1), sel_norm);
+                weights_for_sum = ggml_reshape_2d(ctx0, weights_for_sum, moe_norm_k, 1);
+            }
+        }
+        ggml_tensor * weights_sum = ggml_sum_rows(ctx0, weights_for_sum);
         cb(weights_sum, "ffn_moe_weights_sum", il);
         weights_sum = ggml_clamp(ctx0, weights_sum, 6.103515625e-5, INFINITY);
         cb(weights_sum, "ffn_moe_weights_sum_clamped", il);

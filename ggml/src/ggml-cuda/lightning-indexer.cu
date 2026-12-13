@@ -1159,7 +1159,7 @@ bool ggml_cuda_lightning_indexer_supported(int device, const ggml_tensor * dst) 
         if (pools > qsa_top && pools <= qsa_pools && q->ne[2] > qsa_queries && q->ne[2] <= info.nsm) {
             return false;
         }
-        return info.cc == GGML_CUDA_CC_AMPERE_GA10X &&
+        return (info.cc == GGML_CUDA_CC_AMPERE_GA10X || info.cc == GGML_CUDA_CC_BLACKWELL) &&
             q->type == GGML_TYPE_F32 && q->ne[0] == 128 && q->ne[1] == 4 && q->ne[3] == 1 &&
             q->nb[0] == sizeof(float) && q->nb[1] % 16 == 0 && q->nb[2] % 16 == 0 &&
             k->type == GGML_TYPE_Q4_0 && k->ne[0] == 128;
