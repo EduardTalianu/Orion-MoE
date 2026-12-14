@@ -1,6 +1,6 @@
-# Betelgeuse-Blackwell
+# Orion-MoE
 
-Windows + NVIDIA Blackwell (`sm_120`) fork of [Betelgeuse-AI/Betelgeuse](https://github.com/Betelgeuse-AI/Betelgeuse) (based on upstream commit `957ba27`).
+Windows & NVIDIA Blackwell (`sm_120`) MoE inference engine built on [Betelgeuse-AI/Betelgeuse](https://github.com/Betelgeuse-AI/Betelgeuse) (`957ba27`), featuring Watch-Your-Norms `token_alpha` (`BEL_MOE_NORM_K`) test-time expert scaling, unified dynamic MoE caching for 12 GB GPUs, NVFP4 BasinKV, DFlash2 speculative decoding, and Windows / DeepSeek Harness launchers.
 
 > For the original upstream documentation, see [`README-UPSTREAM.md`](README-UPSTREAM.md) and [`LICENSE`](LICENSE).
 
