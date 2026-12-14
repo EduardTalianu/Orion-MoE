@@ -12,9 +12,9 @@ set "BEL_MOE_NORM_K=8"
   -ctk nvfp4 -ctv nvfp4 --kv-host-mib 2048 --kv-hot-mib 64 ^
   --prefill-min-tokens 4096 --prefill-ubatch 2048 -kvu ^
   --load-mode none --lazy-mode on --cache-ram 0 --no-warmup --fit off ^
-  --n-cpu-moe 30 ^
+  --n-cpu-moe 40 ^
   -ot "per_layer_token_embd\.weight=CPU" ^
-  --moe-cache-mib 1536 --moe-cache-cpu-share 0 ^
+  --moe-cache-mib 6000 --moe-cache-cpu-share 0 ^
   --spec-type draft-dflash2 -md "%DRAFT_FILE%" -ngld 99 -ctkd bf16 -ctvd bf16 ^
   --spec-draft-n-ubatch 64 --spec-draft-n-max 7 --spec-draft-n-min 1 ^
   --spec-draft-p-min 0 --spec-draft-adaptive --spec-verify batched ^
