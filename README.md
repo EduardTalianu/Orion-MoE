@@ -38,14 +38,15 @@ Model: `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`) + `Sagittarius-A` DFlash2 (`MXF
 | **8 experts @ 256K** (stock, `--n-cpu-moe 30`, `1536 MiB` cache) | `67.20 tok/s` | `40.14 tok/s` | `1,800.63 tok/s` | `52.81 tok/s` | `11,216 / 12,227 MiB` |
 | **16 experts @ 256K** (standard norm, `--n-cpu-moe 30`, `1536 MiB`) | `36.28 tok/s` | `25.71 tok/s` | `665.24 tok/s` | `29.87 tok/s` | `11,381 / 12,227 MiB` |
 | **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 30`, `1536 MiB`) | `36.81 tok/s` | `27.09 tok/s` | `1,649.34 tok/s` | `24.68 tok/s` | `11,153 / 12,227 MiB` |
-| **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 40`, `6000 MiB` unified cache) | **`68.67 tok/s`** | **`43.61 tok/s`** | **`1,855.47 tok/s`** | **`42.48 tok/s`** | **`10,277 / 12,227 MiB`** |
+| **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 40`, `6000 MiB` unified cache) | `68.67 tok/s` | `43.61 tok/s` | **`1,855.47 tok/s`** | `42.48 tok/s` | `10,277 / 12,227 MiB` |
+| **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 40`, `6400 MiB` cache + GPU sampling) | **`67.70 tok/s`** *(greedy)* | **`44.82 tok/s`** | `1,827.95 tok/s` | **`44.28 tok/s`** | **`10,687 / 12,227 MiB`** |
 
 ---
 
 ## Windows Launcher Scripts (`scripts/windows/`)
 
 Pre-configured scripts for running Betelgeuse standalone or wired into DeepSeek Harness (DSH):
-- [`scripts/windows/run-server.bat`](scripts/windows/run-server.bat): Launches `bel-server.exe` on `127.0.0.1:8080` with `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`), `150K` (`153600`) BasinKV (`nvfp4/nvfp4`), unified `6000 MiB` dynamic MoE cache (`--n-cpu-moe 40 --moe-cache-mib 6000 --moe-cache-cpu-share 0`), `16` active routed experts (`--override-kv qwen4exp.expert_used_count=int:16`), `BEL_MOE_NORM_K=8`, and `Sagittarius-A` DFlash2.
+- [`scripts/windows/run-server.bat`](scripts/windows/run-server.bat): Launches `bel-server.exe` on `127.0.0.1:8080` with `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`), `150K` (`153600`) BasinKV (`nvfp4/nvfp4`), unified `6400 MiB` dynamic MoE cache (`--n-cpu-moe 40 --moe-cache-mib 6400 --moe-cache-cpu-share 0`), GPU backend sampling (`--min-p 0 --backend-sampling --spec-draft-backend-sampling`), `16` active routed experts (`--override-kv qwen4exp.expert_used_count=int:16`), `BEL_MOE_NORM_K=8`, and `Sagittarius-A` DFlash2.
 - [`scripts/windows/run-betelgeuse-dsh.bat`](scripts/windows/run-betelgeuse-dsh.bat): Starts the server if needed and launches DeepSeek Harness.
 - [`scripts/windows/stop-betelgeuse.bat`](scripts/windows/stop-betelgeuse.bat) / [`scripts/windows/stop-betelgeuse.ps1`](scripts/windows/stop-betelgeuse.ps1): Cleanly stops `bel-server.exe`.
 
