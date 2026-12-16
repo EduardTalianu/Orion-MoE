@@ -1057,6 +1057,7 @@ llama_context::llama_context(
 
     cparams.moe_cache_size      = params.moe_cache_size;
     cparams.moe_cache_cpu_share = params.moe_cache_cpu_share;
+    cparams.moe_profile_path    = params.moe_profile_path;
 
     // resolved after flash attention, see resolve_fused_ops()
     {
@@ -1317,6 +1318,16 @@ llama_context::llama_context(
 
         if (cparams.moe_cache_size > 0) {
             moe_cache = std::make_unique<llama_moe_cache>(model, model.no_alloc(), backend_ptrs, backend_buft, cparams.moe_cache_size, cparams.moe_cache_cpu_share);
+            const char * env_prof = std::getenv("BEL_MOE_CACHE_PROFILE");
+            const char * prof_path = (cparams.moe_profile_path && *cparams.moe_profile_path)
+                ? cparams.moe_profile_path
+                : (env_prof && *env_prof ? env_prof : nullptr);
+            if (prof_path) {
+                moe_cache->set_profile_path(prof_path);
+                if (!model.no_alloc()) {
+                    moe_cache->load_profile(prof_path);
+                }
+            }
         }
 
         orig_n_batch  = cparams.n_batch;
@@ -5364,6 +5375,13 @@ void llama_context::exit_prefill_phase() {
         }
         if (restore_cache_size > 0) {
             moe_cache = std::make_unique<llama_moe_cache>(model, model.no_alloc(), backend_ptrs, backend_buft, restore_cache_size, cparams.moe_cache_cpu_share);
+            const char * env_prof = std::getenv("BEL_MOE_CACHE_PROFILE");
+            const char * prof_path = (cparams.moe_profile_path && *cparams.moe_profile_path)
+                ? cparams.moe_profile_path
+                : (env_prof && *env_prof ? env_prof : nullptr);
+            if (prof_path) {
+                moe_cache->set_profile_path(prof_path);
+            }
             if (prefill_has_snapshot) {
                 moe_cache->restore_snapshot(prefill_cache_snapshot);
             }

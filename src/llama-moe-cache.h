@@ -5,6 +5,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 struct llama_model;
@@ -97,6 +98,10 @@ public:
 
     llama_moe_cache_snapshot export_snapshot() const;
     void restore_snapshot(const llama_moe_cache_snapshot & snap);
+
+    void set_profile_path(const std::string & path);
+    bool load_profile(const std::string & path);
+    bool save_profile(const std::string & path) const;
 
 private:
     struct impl;
