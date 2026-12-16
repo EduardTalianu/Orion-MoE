@@ -40,6 +40,7 @@ Model: `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`) + `Sagittarius-A` DFlash2 (`MXF
 | **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 30`, `1536 MiB`) | `36.81 tok/s` | `27.09 tok/s` | `1,649.34 tok/s` | `24.68 tok/s` | `11,153 / 12,227 MiB` |
 | **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 40`, `6000 MiB` unified cache) | `68.67 tok/s` | `43.61 tok/s` | **`1,855.47 tok/s`** | `42.48 tok/s` | `10,277 / 12,227 MiB` |
 | **16 experts @ 150K + `BEL_MOE_NORM_K=8`** (`--n-cpu-moe 40`, `6400 MiB` cache + GPU sampling) | **`67.70 tok/s`** *(greedy)* | **`44.82 tok/s`** | `1,827.95 tok/s` | **`44.28 tok/s`** | **`10,687 / 12,227 MiB`** |
+| **8 experts @ 150K** (stock, `--n-cpu-moe 40`, `6400 MiB` cache + GPU sampling) | **`79.66 tok/s`** *(greedy)* | **`63.70 tok/s`** | **`1,864.26 tok/s`** *(4,515 tok)* | **`58.74 tok/s`** | **`10,643 / 12,227 MiB`** |
 
 ---
 
@@ -47,8 +48,11 @@ Model: `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`) + `Sagittarius-A` DFlash2 (`MXF
 
 Pre-configured scripts for running Betelgeuse standalone or wired into DeepSeek Harness (DSH):
 - [`scripts/windows/run-server.bat`](scripts/windows/run-server.bat): Launches `bel-server.exe` on `127.0.0.1:8080` with `Qwen4-35B-A3B-abliterated` (`UD-Q4_K_M`), `150K` (`153600`) BasinKV (`nvfp4/nvfp4`), unified `6400 MiB` dynamic MoE cache (`--n-cpu-moe 40 --moe-cache-mib 6400 --moe-cache-cpu-share 0`), GPU backend sampling (`--min-p 0 --backend-sampling --spec-draft-backend-sampling`), `16` active routed experts (`--override-kv qwen4exp.expert_used_count=int:16`), `BEL_MOE_NORM_K=8`, and `Sagittarius-A` DFlash2.
-- [`scripts/windows/run-betelgeuse-dsh.bat`](scripts/windows/run-betelgeuse-dsh.bat): Starts the server if needed and launches DeepSeek Harness.
-- [`scripts/windows/stop-betelgeuse.bat`](scripts/windows/stop-betelgeuse.bat) / [`scripts/windows/stop-betelgeuse.ps1`](scripts/windows/stop-betelgeuse.ps1): Cleanly stops `bel-server.exe`.
+- [`scripts/windows/run-server-8exp.bat`](scripts/windows/run-server-8exp.bat): Stock `8`-expert variant (clears `BEL_MOE_NORM_K`, omits the 16-expert `--override-kv`, same 150K / `6400 MiB` / DFlash2 tuning).
+- [`scripts/windows/run-betelgeuse-dsh.bat`](scripts/windows/run-betelgeuse-dsh.bat): Starts the 16-expert server if needed (automatically restarts port `8080` if another profile is running via `%TEMP%\betelgeuse-active-profile.txt`), warms the PLE shard in the background, and launches DeepSeek Harness.
+- [`scripts/windows/run-betelgeuse-8exp-dsh.bat`](scripts/windows/run-betelgeuse-8exp-dsh.bat): Stock `8`-expert DeepSeek Harness launcher with automatic profile switching and background PLE prefault.
+- [`scripts/windows/prefault-ple.ps1`](scripts/windows/prefault-ple.ps1): Streams the 11.52 GB PLE shard (`00002-of-00002.gguf`) into the Windows OS file cache at `BelowNormal` priority in the background when system RAM is at least 40 GiB.
+- [`scripts/windows/stop-betelgeuse.bat`](scripts/windows/stop-betelgeuse.bat) / [`scripts/windows/stop-betelgeuse.ps1`](scripts/windows/stop-betelgeuse.ps1): Cleanly stops `bel-server.exe` and clears `%TEMP%\betelgeuse-active-profile.txt`.
 
 ### Toggling Active Experts or `token_alpha`
 - **Revert to stock 8 experts:** remove `--override-kv qwen4exp.expert_used_count=int:16` from `run-server.bat` (`BEL_MOE_NORM_K=8` is a no-op when `n_expert_used == 8`).

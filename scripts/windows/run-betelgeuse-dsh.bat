@@ -6,6 +6,9 @@ rem %USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml, read at boot.
 setlocal
 cd /d "%~dp0"
 
+set "PROFILE_FILE=%TEMP%\betelgeuse-active-profile.txt"
+set "TARGET_PROFILE=qwen4-35b-a3b-abliterated:16exp"
+
 set "DSH_EXE=%LOCALAPPDATA%\Programs\DeepSeek Harness\DeepSeek Harness.exe"
 if not exist "%DSH_EXE%" set "DSH_EXE=%ProgramFiles%\DeepSeek Harness\DeepSeek Harness.exe"
 if not exist "%DSH_EXE%" (
@@ -15,22 +18,28 @@ if not exist "%DSH_EXE%" (
     exit /b 1
 )
 
-rem Check if port 8080 is already serving qwen4-35b-a3b-abliterated (or another Betelgeuse model).
+rem Check if port 8080 is already serving qwen4-35b-a3b-abliterated with 16 experts (or another Betelgeuse server/profile).
 curl.exe -s --max-time 2 http://127.0.0.1:8080/v1/models > "%TEMP%\betelgeuse-models-check.json" 2>nul
 if not errorlevel 1 (
     findstr /c:"qwen4-35b-a3b-abliterated" "%TEMP%\betelgeuse-models-check.json" >nul 2>nul
     if not errorlevel 1 (
-        del /q "%TEMP%\betelgeuse-models-check.json" 2>nul
-        echo Server already running with qwen4-35b-a3b-abliterated.
-        goto ready
+        if exist "%PROFILE_FILE%" (
+            findstr /x /c:"%TARGET_PROFILE%" "%PROFILE_FILE%" >nul 2>nul
+            if not errorlevel 1 (
+                del /q "%TEMP%\betelgeuse-models-check.json" 2>nul
+                echo Server already running with qwen4-35b-a3b-abliterated [16 experts].
+                goto ready
+            )
+        )
     )
     del /q "%TEMP%\betelgeuse-models-check.json" 2>nul
-    echo Stopping the other Betelgeuse model currently using port 8080 ...
+    echo Stopping the other Betelgeuse server currently using port 8080 ...
     powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stop-betelgeuse.ps1"
 )
 del /q "%TEMP%\betelgeuse-models-check.json" 2>nul
 
 echo Starting Betelgeuse with Qwen4-35B-A3B-abliterated-UD-Q4_K_M (150K context, 16 experts + token_alpha) ...
+start "" /min powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%~dp0prefault-ple.ps1"
 start "betelgeuse server (qwen4-35b-a3b)" /min cmd /k ""%~dp0run-server.bat""
 
 set /a tries=0

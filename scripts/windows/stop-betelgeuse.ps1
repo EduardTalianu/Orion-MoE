@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 
 $targets = Get-Process -Name 'bel-server' -ErrorAction SilentlyContinue
 if (-not $targets) {
+    Remove-Item "$env:TEMP\betelgeuse-active-profile.txt" -Force -ErrorAction SilentlyContinue
     Write-Host "nothing to stop: no bel-server process is running."
     exit 0
 }
@@ -18,5 +19,6 @@ foreach ($p in $targets) {
 }
 
 Start-Sleep -Seconds 2
+Remove-Item "$env:TEMP\betelgeuse-active-profile.txt" -Force -ErrorAction SilentlyContinue
 $left = @(Get-Process -Name 'bel-server' -ErrorAction SilentlyContinue).Count
 Write-Host "bel-server processes left: $left"

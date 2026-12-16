@@ -3,6 +3,7 @@ setlocal
 set "MODEL_DIR=%~dp0models\UD-Q4_K_M"
 set "DRAFT_FILE=%~dp0drafts\Qwen4-35B-A3B-DFlash2-MXFP4.gguf"
 set "BEL_MOE_NORM_K=8"
+> "%TEMP%\betelgeuse-active-profile.txt" echo qwen4-35b-a3b-abliterated:16exp
 "%~dp0bin\bel-server.exe" ^
   -m "%MODEL_DIR%\Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00001-of-00002.gguf" ^
   --ple "%MODEL_DIR%\Qwen4-35B-A3B-abliterated-UD-Q4_K_M-00002-of-00002.gguf" ^
